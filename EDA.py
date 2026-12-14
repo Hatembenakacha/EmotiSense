@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 
 from datasets import load_dataset
 
+from sklearn.utils.class_weight import compute_class_weight
+
 DATASET_ID = "dair-ai/emotion"
 
 emotion_dataset = load_dataset(DATASET_ID)
@@ -105,3 +107,55 @@ print("Minority class:", minority_class)
 print("Imbalance ratio:", round(imbalance_ratio, 2))
 
 
+def get_distribution(df, label_names, id2label=None):
+
+    if id2label is not None:
+        emotions = df["label"].map(id2label)
+    else:
+        emotions = df["label"].astype("string")
+
+    counts = emotions.value_counts().reindex(
+        label_names,
+        fill_value=0
+    )
+
+    return counts / counts.sum() * 100
+
+
+train_dist = get_distribution(
+    df_train,
+    label_names,
+    id2label
+)
+
+validation_dist = get_distribution(
+    df_validation,
+    label_names,
+    id2label
+)
+
+test_dist = get_distribution(
+    df_test,
+    label_names,
+    id2label
+)
+
+comparison = pd.DataFrame({
+    "Train": train_dist,
+    "Validation": validation_dist,
+    "Test": test_dist
+})
+
+print(comparison.round(2))
+
+classes = np.unique(df_train["label"])
+
+weights = compute_class_weight(
+    class_weight="balanced",
+    classes=classes,
+    y=df_train["label"].to_numpy()
+)
+
+class_weights = dict(zip(classes, weights))
+
+print(class_weights)
